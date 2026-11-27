@@ -68,6 +68,10 @@ All models took about 3 seconds per sentence, so the smallest was not faster. La
 1. Delete `Corrector.lnk` from the folder that opens with `Win+R`, then `shell:startup`, and exit the script from the AutoHotkey tray icon.
 2. Optional: `winget uninstall Ollama.Ollama`, `winget uninstall AutoHotkey.AutoHotkey`, `winget uninstall Python.Python.3.12`.
 
+## License
+
+[MIT](LICENSE)
+
 ## How it works
 
 `corrector.ahk` copies your selection, asks `corrector.py` to rewrite it, and pastes the result back. `corrector.py` sends the text to Ollama's local API with a strict prompt, then refuses output that looks wrong (empty, cut off, or much longer than the input) so it never replaces your text with garbage.
