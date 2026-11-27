@@ -10,6 +10,7 @@ import sys
 import urllib.request
 
 MODEL = "phi4-mini"  # bake-off winner: the only model that never answered questions or over-edited (see bench.py)
+MAX_CHARS = 4000  # each paragraph is a separate model call (several seconds each), so a huge selection would look frozen
 
 TASKS = {
     "grammar": "Fix spelling, grammar, capitalization and punctuation. Change as little as possible: keep the original wording, tone and meaning.",
@@ -73,6 +74,8 @@ def _one(action, text, model):
 def correct(action, text, model=MODEL):
     if not text.strip():
         raise ValueError("no text")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"selection too long ({len(text)} characters, max {MAX_CHARS}): select a smaller part")
     # one call per paragraph: the model merges lines and drops blank lines if given several at once
     parts = re.split(r"(\r?\n[ \t]*\r?\n)", text)
     res = "".join(p if i % 2 else _one(action, p, model) for i, p in enumerate(parts))
@@ -83,6 +86,15 @@ def correct(action, text, model=MODEL):
 
 def _selftest():
     global _chat
+    real_chat, real_urlopen = _chat, urllib.request.urlopen
+
+    def refuses(*args):  # True when correct() rejects the input instead of returning text
+        try:
+            correct(*args)
+        except ValueError:
+            return True
+        return False
+
     assert _clean("<text>Hi there.</text>", "hi there") == "Hi there."
     assert _clean("Here is the corrected text:\nHi there.", "hi there") == "Hi there."
     assert _clean('"Hi there."', "hi there") == "Hi there."
@@ -99,11 +111,19 @@ def _selftest():
             pass
     _chat = lambda a, b, m: b.upper()
     assert correct("grammar", "a b\r\n\r\n  c\r\n") == "A B\r\n\r\n  C\r\n"  # paragraphs and spacing survive
+    assert refuses("grammar", " \n "), "blank input should fail"
+    assert refuses("grammar", "x" * (MAX_CHARS + 1)), "oversized selection should fail"
+    assert correct("grammar", "x" * MAX_CHARS) == "X" * MAX_CHARS  # exactly at the limit is allowed
+    # the cut-off guard lives in the real _chat, so run it against fake server replies
+    import io
+    _chat = real_chat
     try:
-        correct("grammar", " \n ")
-        raise SystemExit("blank input should fail")
-    except ValueError:
-        pass
+        urllib.request.urlopen = lambda *a, **k: io.BytesIO(b'{"done_reason": "length", "message": {"content": "half a sen"}}')
+        assert refuses("grammar", "hi"), "a cut-off reply must fail"
+        urllib.request.urlopen = lambda *a, **k: io.BytesIO(b'{"done_reason": "stop", "message": {"content": "Hi."}}')
+        assert correct("grammar", "hi") == "Hi."
+    finally:
+        urllib.request.urlopen = real_urlopen
 
 
 if __name__ == "__main__":

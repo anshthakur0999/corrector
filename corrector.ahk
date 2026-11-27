@@ -23,6 +23,11 @@ Note(msg, ms := 2500) {
 
 $#!j:: {  ; Win+Alt+J; $ forces the keyboard hook so it still fires if Windows reserved the combo
     global Sel, Target
+    ; Ctrl+C in a terminal interrupts the running program instead of copying
+    if WinActive("ahk_exe WindowsTerminal.exe") || WinActive("ahk_class ConsoleWindowClass") {
+        Note "Not supported in terminals"
+        return
+    }
     Target := WinExist("A")
     saved := ClipboardAll()
     A_Clipboard := ""
@@ -42,15 +47,30 @@ Pick(name, *) {
     try FileDelete InFile
     try FileDelete OutFile
     FileAppend Sel, InFile, "UTF-8-RAW"
-    code := RunWait('"' Python '" "' Script '" ' Actions[name] ' "' InFile '" "' OutFile '"', , "Hide")
+    ran := false
+    try {
+        code := RunWait('"' Python '" "' Script '" ' Actions[name] ' "' InFile '" "' OutFile '"', , "Hide")
+        ran := true
+    }
     ToolTip
     result := FileExist(OutFile) ? FileRead(OutFile, "UTF-8") : "no output file"
+    try FileDelete InFile  ; the user's text must not stay on disk
+    try FileDelete OutFile
+    if !ran {
+        Note "Could not start Python. Run setup.cmd again.", 5000
+        return
+    }
     if code != 0 {
         Note "Corrector failed: " SubStr(result, 1, 200), 5000
         return
     }
-    WinActivate "ahk_id " Target
-    WinWaitActive "ahk_id " Target, , 1
+    try {
+        WinActivate "ahk_id " Target
+        WinWaitActive "ahk_id " Target, , 1
+    } catch {
+        Note "The window you were typing in is gone", 4000
+        return
+    }
     saved := ClipboardAll()
     A_Clipboard := result
     ClipWait 1

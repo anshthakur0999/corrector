@@ -8,7 +8,7 @@ Actions in the menu: **Fix grammar**, **Make formal**, **Make shorter**.
 
 ## Setup
 
-Windows 10 or 11 with [winget](https://learn.microsoft.com/windows/package-manager/winget/) (included in current Windows). You need about 3 GB of free disk space and a few minutes for the first download.
+Windows 10 or 11 with [winget](https://learn.microsoft.com/windows/package-manager/winget/) (included in current Windows). You need about 7 GB of free disk space (Ollama is about 3 GB, the model 2.5 GB, plus the installer download) and a few minutes for the first download.
 
 ```powershell
 git clone https://github.com/anshthakur0999/corrector.git
@@ -18,7 +18,7 @@ cd corrector
 
 No git? Click **Code > Download ZIP** on GitHub, extract it, and double-click `setup.cmd`. If Windows SmartScreen warns you, choose **More info > Run anyway**.
 
-`setup.cmd` installs whatever is missing (Python, AutoHotkey v2, Ollama), downloads the model, adds the script to Windows Startup, and starts it. Approve the Windows permission prompt when it appears. It is safe to run again.
+`setup.cmd` installs whatever is missing (Python, AutoHotkey v2, Ollama), downloads the model, adds the script to Windows Startup, and starts it. Approve the Windows permission prompt when it appears. It is safe to run again, and running it again fixes most problems (for example after you upgrade or remove Python).
 
 ## Use
 
@@ -58,10 +58,11 @@ All models took about 3 seconds per sentence, so the smallest was not faster. La
 
 ## Limits
 
-- Each paragraph is a separate model call: about 3-10 seconds on a CPU, longer for long selections. The first use after 30 idle minutes also reloads the model.
+- Each paragraph is a separate model call: about 3-10 seconds on a CPU, longer for long selections. Selections over 4,000 characters are refused: select one section at a time. The first use after 30 idle minutes also reloads the model.
 - A small model misses some errors (for example "since three years" or "thanks alot") and can occasionally follow instructions written inside your text.
 - Windows apps running as administrator do not receive the paste.
 - VS Code copies the whole line when nothing is selected, so select the text first.
+- Terminals are not supported. Ctrl+C in a terminal stops the running program, so the hotkey does nothing in Windows Terminal or console windows. It cannot detect VS Code's built-in terminal, so do not use it there.
 
 ## Uninstall
 
